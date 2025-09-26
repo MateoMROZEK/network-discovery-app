@@ -1,0 +1,32 @@
+{
+  "name": "network-discovery-app",
+  "version": "1.0.0",
+  "description": "Outil de découverte réseau personnalisé",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "make": "electron-forge make --platform=win32 --arch=x64"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MateoMROZEK/network-discovery-app.git"
+  },
+  "keywords": [
+    "LDWin",
+    "link discovery"
+  ],
+  "author": "Mateo MROZEK <https://z3k.dev>",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/MateoMROZEK/network-discovery-app/issues"
+  },
+  "homepage": "https://github.com/MateoMROZEK/network-discovery-app#readme",
+  "devDependencies": {
+    "@electron-forge/cli": "^7.9.0",
+    "@electron-forge/maker-squirrel": "^7.9.0",
+    "electron": "^38.1.2"
+  },
+  "dependencies": {
+    "sudo-prompt": "^9.2.1"
+  }
+}
