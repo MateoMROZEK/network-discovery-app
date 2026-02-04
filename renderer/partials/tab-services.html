@@ -1,0 +1,54 @@
+<div id="tab-services" class="tab-panel" data-tab="services" class="hidden">
+  <section class="bg-white shadow rounded-2xl p-6">
+    <h2 class="text-lg font-semibold mb-4">🔌 Service availability check</h2>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+      <input
+        id="service-ip"
+        type="text"
+        placeholder="IP / Hostname"
+        class="border rounded-lg px-3 py-2 text-sm" />
+
+      <input
+        id="service-port"
+        type="number"
+        placeholder="Port"
+        class="border rounded-lg px-3 py-2 text-sm" />
+
+      <button
+        id="service-test-btn"
+        class="px-3 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition">
+        Test
+      </button>
+    </div>
+
+    <!-- Presets -->
+    <div class="flex flex-wrap gap-2 mb-4" id="preset-container">
+      <button class="preset-btn px-3 py-1 bg-gray-100 rounded-lg text-sm" data-port="80">HTTP</button>
+      <button class="preset-btn px-3 py-1 bg-gray-100 rounded-lg text-sm" data-port="443">HTTPS</button>
+      <button class="preset-btn px-3 py-1 bg-gray-100 rounded-lg text-sm" data-port="3389">RDP</button>
+      <button class="preset-btn px-3 py-1 bg-gray-100 rounded-lg text-sm" data-port="22">SSH</button>
+
+      <!-- Custom port -->
+      <div class="flex items-center gap-2 ml-2">
+        <input
+          id="custom-port"
+          type="number"
+          placeholder="Custom"
+          class="border rounded-lg px-2 py-1 text-sm w-24"
+          min="1"
+          max="65535" />
+
+        <button
+          id="add-port-btn"
+          class="px-3 py-1 bg-green-600 text-white rounded-lg text-sm hover:bg-green-700 transition">
+          Add
+        </button>
+      </div>
+    </div>
+
+    <div id="service-result" class="text-sm text-gray-600">
+      No test performed.
+    </div>
+  </section>
+</div>

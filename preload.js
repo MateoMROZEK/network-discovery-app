@@ -1,10 +1,14 @@
-const { contextBridge } = require("electron");
+const { contextBridge, ipcRenderer } = require("electron");
 const os = require("os");
 const path = require("path");
 const { spawn } = require("child_process");
-const sudo = require("sudo-prompt"); // nécessite `npm install sudo-prompt`
+const sudo = require("sudo-prompt");
+const XLSX = require("xlsx"); // ← on peut l'exiger ici dans le preload
+const fs = require("fs");
 
-// Récupération des infos réseau locales
+// ----------------------------
+// Infos réseau locales
+// ----------------------------
 function getLocalNetworkInfo() {
   const ifaces = os.networkInterfaces();
   let localIfaces = [];
@@ -26,13 +30,14 @@ function getLocalNetworkInfo() {
   return { interfaces: localIfaces };
 }
 
+// ----------------------------
+// Interfaces tcpdump
+// ----------------------------
 const tcpdumpPath = path.join(process.cwd(), "tcpdump.exe");
-// Capture LLDP via tcpdump en admin
+
 function getTcpdumpInterfaces(tcpdumpPath) {
   return new Promise((resolve) => {
-    const tcpdumpPath1 = path.join(process.cwd(), "tcpdump.exe");
-    const command = `"${tcpdumpPath1}" -D`;
-
+    const command = `"${tcpdumpPath}" -D`;
     const options = { name: "Mateo MROZEK App" };
 
     sudo.exec(command, options, (err, stdout, stderr) => {
@@ -40,7 +45,6 @@ function getTcpdumpInterfaces(tcpdumpPath) {
         console.error("Erreur tcpdump -D:", err);
         return resolve([]);
       }
-      console.log("Lancement de getTcpdumpInterfaces:", command);
 
       const lines = stdout
         .split(/\r?\n/)
@@ -50,12 +54,7 @@ function getTcpdumpInterfaces(tcpdumpPath) {
           const match = line.match(
             /^(\d+)\.\\Device\\{[A-F0-9\-]+\}\s+\((.+)\)$/
           );
-          if (match) {
-            return {
-              id: parseInt(match[1], 10),
-              name: match[2],
-            };
-          }
+          if (match) return { id: parseInt(match[1], 10), name: match[2] };
           return null;
         })
         .filter(Boolean);
@@ -65,35 +64,27 @@ function getTcpdumpInterfaces(tcpdumpPath) {
   });
 }
 
+// ----------------------------
+// Capture LLDP
+// ----------------------------
 function captureLLDP(tcpdumpPath, ifaceId) {
   return new Promise((resolve) => {
-    const tcpdumpPath1 = path.join(process.cwd(), "tcpdump.exe");
-    const command = `${tcpdumpPath1} -i ${ifaceId} -s 1500 -vv -c 5 ether proto 0x88cc`;
-
-    console.log("Lancement de captureLLDP:", command);
-
+    const command = `${tcpdumpPath} -i ${ifaceId} -s 1500 -vv -c 5 ether proto 0x88cc`;
     const options = { name: "Mateo MROZEK App" };
 
     sudo.exec(command, options, (error, stdout, stderr) => {
-      console.log(stdout);
-      if (error) {
-        console.error("Erreur tcpdump:", error);
-        return resolve({
-          systemName: "Inconnu",
-          port: "N/A",
-          mac: "N/A",
-          description: "N/A",
-          networkType: "domestique",
-        });
-      }
-
       const switchInfo = {
         systemName: "Inconnu",
         port: "N/A",
         mac: "N/A",
         description: "N/A",
-        networkType: "entreprise", // par défaut
+        networkType: "entreprise",
       };
+
+      if (error) {
+        switchInfo.networkType = "domestique";
+        return resolve(switchInfo);
+      }
 
       const lines = stdout.split(/\r?\n/);
       let hasTLV = false;
@@ -136,18 +127,81 @@ function captureLLDP(tcpdumpPath, ifaceId) {
         }
       }
 
-      if (!hasTLV) {
-        switchInfo.networkType = "domestique"; // pas de TLV détecté → réseau maison
-      }
+      if (!hasTLV) switchInfo.networkType = "domestique";
 
       resolve(switchInfo);
     });
   });
 }
 
+// ----------------------------
 // Expose au renderer
+// ----------------------------
 contextBridge.exposeInMainWorld("netDiscovery", {
   getData: getLocalNetworkInfo,
   getLLDP: (ifaceId) => captureLLDP(tcpdumpPath, ifaceId),
   getTcpdumpInterfaces: () => getTcpdumpInterfaces(tcpdumpPath),
+});
+
+// ----------------------------
+// Excel API
+// ----------------------------
+
+contextBridge.exposeInMainWorld("excelAPI", {
+  saveExcel: (allSwitches, classroom) => {
+    if (!allSwitches || Object.keys(allSwitches).length === 0) return false;
+
+    const filePath = "NetworkSaved.xlsx";
+    let wb;
+
+    // 1️⃣ Si le fichier existe, on le lit ; sinon, nouveau workbook
+    if (fs.existsSync(filePath)) {
+      wb = XLSX.readFile(filePath);
+    } else {
+      wb = XLSX.utils.book_new();
+    }
+
+    for (const systemName in allSwitches) {
+      const switchInfo = allSwitches[systemName];
+      const sheetName = systemName.substring(0, 31); // Excel max 31 caractères
+      let wsData = [];
+
+      // 2️⃣ Si la feuille existe déjà, on récupère son contenu
+      if (wb.Sheets[sheetName]) {
+        wsData = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1 });
+      } else {
+        wsData.push(["Port", "System Name", "MAC", "Description", "Salle"]);
+      }
+
+      // 3️⃣ Ajouter la nouvelle ligne
+const portNumber = parseInt(switchInfo.port, 10) || 1; // convertir en nombre
+wsData[portNumber] = [  // <-- ici le +1 pour que port 1 → ligne 2, port 6 → ligne 7
+  switchInfo.port,
+  switchInfo.systemName,
+  switchInfo.mac || "N/A",
+  switchInfo.description || "N/A",
+  classroom || "N/A",
+];
+
+
+      // 4️⃣ Mettre à jour la feuille
+      const ws = XLSX.utils.aoa_to_sheet(wsData);
+      wb.Sheets[sheetName] = ws;
+
+      // 5️⃣ Si la feuille n'existait pas, il faut l'ajouter au workbook
+      if (!wb.SheetNames.includes(sheetName)) {
+        XLSX.utils.book_append_sheet(wb, ws, sheetName);
+      }
+    }
+
+    // 6️⃣ Écrire le fichier mis à jour
+    XLSX.writeFile(wb, filePath);
+    return true;
+  },
+});
+
+contextBridge.exposeInMainWorld("api", {
+  testPort: (host, port) => ipcRenderer.invoke("test-port", host, port),
+  appVersion: () => ipcRenderer.invoke("get-app-version"),
+  checkUpdate: () => ipcRenderer.invoke("check-update"),
 });

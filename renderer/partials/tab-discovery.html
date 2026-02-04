@@ -1,0 +1,38 @@
+<div id="tab-discovery" class="tab-panel" data-tab="discovery">
+  <section class="bg-white shadow rounded-2xl p-6">
+    <h2 class="text-lg font-semibold mb-4">📡 Network informations</h2>
+    <div id="local" class="text-gray-700">Loading...</div>
+  </section>
+
+  <section class="bg-white shadow rounded-2xl p-6 mt-6">
+    <h2 class="text-lg font-semibold mb-4">🔌 Capture LLDP (Switch)</h2>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+      <select id="ifaceSelect" class="border rounded-lg px-3 py-2 text-sm">
+        <option>Loading...</option>
+      </select>
+
+      <input
+        type="text"
+        id="classroom"
+        placeholder="Classroom / Location name"
+        class="border rounded-lg px-3 py-2 text-sm" />
+        
+
+      <button
+        id="captureBtn"
+        class="px-3 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition">
+        Start Capture
+      </button>
+      <button
+        id="saveBtn"
+        class="px-3 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition">
+        Save Capture (Excel)
+      </button>
+    </div>
+
+    <div id="switch-content" class="mt-4 text-sm text-gray-500">
+      No capture started.
+    </div>
+  </section>
+</div>
