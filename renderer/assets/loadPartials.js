@@ -8,6 +8,7 @@ async function loadAllPartials() {
   await loadPartial("nav", "nav.html");
   await loadPartial("tab-discovery-container", "tab-discovery.html");
   await loadPartial("tab-services-container", "tab-services.html");
+  await loadPartial("tab-desktop-infos-container", "tab-desktop-infos.html");
   await loadPartial("footer", "footer.html");
 }
 

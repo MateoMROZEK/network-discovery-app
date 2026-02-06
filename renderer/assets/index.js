@@ -233,32 +233,36 @@ function initTabs() {
 
   document.querySelectorAll(".tab-btn").forEach(btn => {
 
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", async () => {
 
       const tab = btn.dataset.tab;
 
-      // cacher panels
       document.querySelectorAll(".tab-panel")
         .forEach(panel => panel.classList.add("hidden"));
 
-      // afficher bon panel
       document.querySelector(`.tab-panel[data-tab="${tab}"]`)
         .classList.remove("hidden");
 
-      // style boutons
       document.querySelectorAll(".tab-btn").forEach(b => {
         b.classList.remove("border-blue-600", "text-blue-600");
         b.classList.add("border-transparent", "text-gray-500");
       });
 
       btn.classList.add("border-blue-600", "text-blue-600");
-      btn.classList.remove("border-transparent", "text-gray-500");
+
+      // ⭐ Charger hardware seulement si onglet desktop
+      if (tab === "desktop-infos" && !window.desktopLoaded) {
+
+        window.desktopLoaded = true;
+        renderHardware();
+      }
 
     });
 
   });
 
 }
+
 
 
 
@@ -333,10 +337,13 @@ async function initApp() {
   // Footer info
   document.getElementById("currentYear").textContent = new Date().getFullYear();
 
+
+
   const version = await window.api.appVersion();
   document.getElementById("version").textContent = version;
 
   await window.checkForUpdates();
+
 
   // Chargement data initial
   renderData();

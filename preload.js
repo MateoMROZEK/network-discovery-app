@@ -5,6 +5,64 @@ const { spawn } = require("child_process");
 const sudo = require("sudo-prompt");
 const XLSX = require("xlsx"); // ← on peut l'exiger ici dans le preload
 const fs = require("fs");
+const si = require('systeminformation');
+
+// ----------------------------
+// Infos de l'ordinateur
+// ----------------------------
+function formatUptime(seconds) {
+  seconds = Math.floor(seconds);
+
+  const days = Math.floor(seconds / 86400);
+  seconds %= 86400;
+
+  const hours = Math.floor(seconds / 3600);
+  seconds %= 3600;
+
+  const minutes = Math.floor(seconds / 60);
+  seconds %= 60;
+
+  const parts = [];
+
+  if (days > 0) parts.push(`${days} day${days > 1 ? "s" : ""}`);
+  if (hours > 0) parts.push(`${hours}h`);
+  if (minutes > 0) parts.push(`${minutes}m`);
+  if (seconds > 0) parts.push(`${seconds}s`);
+
+  return parts.join(" ");
+}
+
+
+function getDesktopInfos() {
+  return {
+    hostname: os.hostname(),
+    username: os.userInfo().username,
+    type: os.type(),
+    uptime: formatUptime(os.uptime()),
+    platform: os.platform(),
+    arch: os.arch(),
+    release: os.release(),
+    cpus: os.cpus(),
+    totalMem: (os.totalmem() / (1024 ** 3)).toFixed(2),
+    freeMem: (os.freemem() / (1024 ** 3)).toFixed(2),
+    network: os.networkInterfaces()
+  };
+}
+
+async function getHardwareInfos(){
+  return {
+    system: await si.system(),
+    cpu: await si.cpu(),
+    memory: await si.mem(),
+    memoryLayout: await si.memLayout(),
+    battery: await si.battery(),
+    graphics: await si.graphics(),
+    osInfo: await si.osInfo(),
+    users: await si.users(),
+    disks: await si.diskLayout(),
+    baseboard: await si.baseboard()
+  }
+}
 
 // ----------------------------
 // Infos réseau locales
@@ -204,4 +262,6 @@ contextBridge.exposeInMainWorld("api", {
   testPort: (host, port) => ipcRenderer.invoke("test-port", host, port),
   appVersion: () => ipcRenderer.invoke("get-app-version"),
   checkUpdate: () => ipcRenderer.invoke("check-update"),
+  desktopInfos: getDesktopInfos,
+  hardware: getHardwareInfos,
 });
